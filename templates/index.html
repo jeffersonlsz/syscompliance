@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Extração de Domínios</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 1.8rem;
+            text-align: center;
+        }
+        .subtitle {
+            color: #666;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 0.9rem;
+        }
+        .upload-area {
+            border: 2px dashed #667eea;
+            border-radius: 8px;
+            padding: 40px 20px;
+            text-align: center;
+            margin-bottom: 20px;
+            transition: all 0.3s ease;
+        }
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: #f8f9ff;
+        }
+        .upload-icon {
+            font-size: 3rem;
+            margin-bottom: 15px;
+        }
+        input[type="file"] {
+            display: none;
+        }
+        .file-label {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 12px 30px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+        .file-label:hover {
+            background: #764ba2;
+        }
+        .file-count {
+            margin-top: 15px;
+            color: #666;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        .file-list {
+            margin-top: 15px;
+            text-align: left;
+            max-height: 150px;
+            overflow-y: auto;
+            background: #f8f9ff;
+            border-radius: 6px;
+            padding: 10px;
+        }
+        .file-item {
+            padding: 5px 10px;
+            margin: 3px 0;
+            background: white;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            color: #333;
+            display: flex;
+            align-items: center;
+        }
+        .file-item::before {
+            content: "📄";
+            margin-right: 8px;
+        }
+        button[type="submit"] {
+            width: 100%;
+            background: #764ba2;
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 6px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+        button[type="submit"]:hover {
+            background: #5a3880;
+        }
+        .error {
+            background: #fee;
+            color: #c00;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            border: 1px solid #fcc;
+        }
+        .info {
+            background: #e8f4ff;
+            color: #069;
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 20px;
+            font-size: 0.85rem;
+            line-height: 1.5;
+        }
+        .info ul {
+            margin: 10px 0 0 20px;
+        }
+        .multi-select-hint {
+            text-align: center;
+            color: #888;
+            font-size: 0.8rem;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔒 Sistema de Bloqueio Regulatório</h1>
+        <p class="subtitle">Extração de Domínios de Ofícios PDF</p>
+
+        {% if error %}
+        <div class="error">{{ error }}</div>
+        {% endif %}
+
+        <form action="/process" method="post" enctype="multipart/form-data" id="uploadForm">
+            <div class="upload-area">
+                <div class="upload-icon">📄</div>
+                <label for="files" class="file-label">Selecionar PDFs</label>
+                <input type="file" id="files" name="files" accept=".pdf" multiple required>
+                <div class="file-count" id="file-count">Nenhum arquivo selecionado</div>
+                <div class="file-list" id="file-list" style="display: none;"></div>
+            </div>
+            <p class="multi-select-hint">💡 Dica: Segure Ctrl (ou Cmd no Mac) para selecionar múltiplos arquivos</p>
+            <button type="submit">Processar Documentos</button>
+        </form>
+
+        <div class="info">
+            <strong>Como funciona:</strong><br>
+            1. Envie um ou mais ofícios em PDF<br>
+            2. O sistema extrai os domínios automaticamente<br>
+            3. Domínios governamentais (.gov, .edu, .mil) são filtrados<br>
+            4. Visualize os domínios com seus respectivos IPs e documento de origem<br>
+            5. Gere a lista de bloqueio pronta para uso
+        </div>
+    </div>
+
+    <script>
+        const fileInput = document.getElementById('files');
+        const fileCount = document.getElementById('file-count');
+        const fileList = document.getElementById('file-list');
+
+        fileInput.addEventListener('change', function(e) {
+            const files = e.target.files;
+            
+            if (files.length === 0) {
+                fileCount.textContent = 'Nenhum arquivo selecionado';
+                fileList.style.display = 'none';
+                return;
+            }
+
+            fileCount.textContent = `${files.length} arquivo(s) selecionado(s)`;
+            fileList.innerHTML = '';
+            
+            for (let file of files) {
+                const item = document.createElement('div');
+                item.className = 'file-item';
+                item.textContent = file.name;
+                fileList.appendChild(item);
+            }
+            
+            fileList.style.display = 'block';
+        });
+    </script>
+</body>
+</html>

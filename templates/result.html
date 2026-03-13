@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resultado - Análise de Bloqueio Regulatório</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+            padding: 30px 20px;
+            color: #333;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #1e3a5f 0%, #2d5a87 100%);
+            border-radius: 12px;
+            padding: 30px;
+            color: white;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 15px rgba(30, 58, 95, 0.3);
+        }
+        .header h1 {
+            font-size: 1.8rem;
+            margin-bottom: 8px;
+        }
+        .header .analysis-date {
+            color: rgba(255,255,255,0.8);
+            font-size: 0.9rem;
+        }
+
+        /* Pipeline Visual */
+        .pipeline-section {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+        .pipeline-section h2 {
+            font-size: 1.1rem;
+            color: #1e3a5f;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .pipeline {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+        .pipeline-step {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #e8f4e8;
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            color: #2d5a3f;
+            border: 1px solid #c8e6c8;
+        }
+        .pipeline-step .icon {
+            font-size: 1.1rem;
+        }
+        .pipeline-arrow {
+            color: #aaa;
+            font-size: 1.2rem;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+            border-top: 4px solid #2d5a87;
+        }
+        .stat-card.highlight {
+            border-top-color: #1e3a5f;
+            background: linear-gradient(135deg, #f8fbff 0%, #f0f7ff 100%);
+        }
+        .stat-value {
+            font-size: 2.2rem;
+            font-weight: bold;
+            color: #1e3a5f;
+            display: block;
+        }
+        .stat-label {
+            font-size: 0.85rem;
+            color: #666;
+            margin-top: 8px;
+            display: block;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Documents Section */
+        .documents-section {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+        .documents-section h2 {
+            font-size: 1.1rem;
+            color: #1e3a5f;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .documents-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .document-badge {
+            background: #f0f7ff;
+            border: 1px solid #d0e3f7;
+            padding: 8px 15px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            color: #1e3a5f;
+            font-family: 'Consolas', 'Monaco', monospace;
+        }
+
+        /* Table Section */
+        .table-section {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+        .table-section h2 {
+            font-size: 1.1rem;
+            color: #1e3a5f;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .filter-notice {
+            background: #fff8e1;
+            border: 1px solid #ffecb3;
+            color: #8a6e00;
+            padding: 12px 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            font-size: 0.85rem;
+        }
+        .table-container {
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        th {
+            background: #f8f9ff;
+            color: #1e3a5f;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.5px;
+        }
+        tr:hover {
+            background: #f8f9ff;
+        }
+        .domain {
+            font-family: 'Consolas', 'Monaco', monospace;
+            color: #1e3a5f;
+            font-weight: 500;
+        }
+        .ip {
+            font-family: 'Consolas', 'Monaco', monospace;
+            color: #666;
+            font-size: 0.85rem;
+        }
+        .ip-error {
+            color: #c00;
+        }
+        .ip-success {
+            color: #080;
+        }
+        .ip-multiple {
+            color: #069;
+        }
+        .source {
+            color: #888;
+            font-size: 0.85rem;
+            font-style: italic;
+        }
+        .status-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        .status-resolved {
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+        .status-unresolved {
+            background: #ffebee;
+            color: #c62828;
+        }
+
+        /* Tabs Section */
+        .tabs-section {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+        .tabs-header {
+            display: flex;
+            gap: 5px;
+            border-bottom: 2px solid #e0e0e0;
+            margin-bottom: 20px;
+        }
+        .tab-btn {
+            padding: 12px 25px;
+            background: transparent;
+            border: none;
+            border-bottom: 3px solid transparent;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #666;
+            transition: all 0.2s ease;
+        }
+        .tab-btn:hover {
+            color: #1e3a5f;
+            background: #f8f9ff;
+        }
+        .tab-btn.active {
+            color: #1e3a5f;
+            border-bottom-color: #1e3a5f;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .tab-panel {
+            background: #f8f9ff;
+            border-radius: 8px;
+            padding: 20px;
+        }
+        .code-block {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 20px;
+            border-radius: 8px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.85rem;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .csv-block {
+            background: white;
+            border: 1px solid #e0e0e0;
+            padding: 20px;
+            border-radius: 8px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.85rem;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .simple-list {
+            background: white;
+            border: 1px solid #e0e0e0;
+            padding: 20px;
+            border-radius: 8px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.9rem;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .simple-list div {
+            padding: 5px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .simple-list div:last-child {
+            border-bottom: none;
+        }
+
+        /* Action Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 25px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s ease;
+            text-decoration: none;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #1e3a5f 0%, #2d5a87 100%);
+            color: white;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(30, 58, 95, 0.4);
+        }
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+        .btn-success:hover {
+            background: #218838;
+        }
+        .btn-group {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-top: 15px;
+        }
+
+        /* Conclusion Block */
+        .conclusion-block {
+            background: linear-gradient(135deg, #1e3a5f 0%, #2d5a87 100%);
+            border-radius: 12px;
+            padding: 30px;
+            color: white;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(30, 58, 95, 0.3);
+        }
+        .conclusion-block h2 {
+            font-size: 1.3rem;
+            margin-bottom: 15px;
+        }
+        .conclusion-block p {
+            font-size: 1rem;
+            line-height: 1.6;
+            color: rgba(255,255,255,0.9);
+            max-width: 800px;
+            margin: 0 auto 10px;
+        }
+        .conclusion-block .highlight-number {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #90caf9;
+        }
+
+        /* Back Link */
+        .back-link {
+            display: inline-block;
+            margin-top: 20px;
+            color: #1e3a5f;
+            text-decoration: none;
+            font-weight: 600;
+        }
+        .back-link:hover {
+            text-decoration: underline;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #666;
+        }
+        .empty-state h3 {
+            font-size: 1.3rem;
+            margin-bottom: 10px;
+            color: #1e3a5f;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .pipeline {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .pipeline-arrow {
+                transform: rotate(90deg);
+            }
+            .tabs-header {
+                flex-wrap: wrap;
+            }
+            .tab-btn {
+                flex: 1 1 auto;
+                text-align: center;
+            }
+            .btn-group {
+                flex-direction: column;
+            }
+            .btn {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🔒 Análise de Bloqueio Regulatório</h1>
+            <p class="analysis-date">Processamento realizado em: {{ analysis_date }}</p>
+        </div>
+
+        <!-- Pipeline Visual -->
+        <div class="pipeline-section">
+            <h2>📊 Pipeline de Processamento</h2>
+            <div class="pipeline">
+                <div class="pipeline-step">
+                    <span class="icon">📄</span>
+                    <span>PDF Recebido</span>
+                </div>
+                <span class="pipeline-arrow">→</span>
+                <div class="pipeline-step">
+                    <span class="icon">✔</span>
+                    <span>Texto Extraído</span>
+                </div>
+                <span class="pipeline-arrow">→</span>
+                <div class="pipeline-step">
+                    <span class="icon">✔</span>
+                    <span>Domínios Detectados</span>
+                </div>
+                <span class="pipeline-arrow">→</span>
+                <div class="pipeline-step">
+                    <span class="icon">✔</span>
+                    <span>Domínios Normalizados</span>
+                </div>
+                <span class="pipeline-arrow">→</span>
+                <div class="pipeline-step">
+                    <span class="icon">✔</span>
+                    <span>Domínios Governamentais Filtrados</span>
+                </div>
+                <span class="pipeline-arrow">→</span>
+                <div class="pipeline-step">
+                    <span class="icon">✔</span>
+                    <span>DNS Resolvido</span>
+                </div>
+                <span class="pipeline-arrow">→</span>
+                <div class="pipeline-step">
+                    <span class="icon">✔</span>
+                    <span>Lista de Bloqueio Gerada</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistics -->
+        <div class="stats-grid">
+            <div class="stat-card highlight">
+                <span class="stat-value">{{ total_found }}</span>
+                <span class="stat-label">Domínios para Bloqueio</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-value">{{ files_processed }}</span>
+                <span class="stat-label">PDFs Analisados</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-value">{{ root_count }}</span>
+                <span class="stat-label">Domínios Raiz</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-value">{{ subdomain_count }}</span>
+                <span class="stat-label">Subdomínios</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-value">{{ domains_ignored }}</span>
+                <span class="stat-label">Ignorados (gov/edu)</span>
+            </div>
+        </div>
+
+        <!-- Documents Analyzed -->
+        <div class="documents-section">
+            <h2>📁 Documentos Analisados</h2>
+            <div class="documents-list">
+                {% for file in files_list %}
+                <span class="document-badge">📄 {{ file }}</span>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Domain Table -->
+        <div class="table-section">
+            <h2>🌐 Domínios Detectados</h2>
+            <div class="filter-notice">
+                <strong>ℹ️ Filtragem aplicada:</strong> Domínios governamentais (.gov, .gov.br, .mil, .edu) e institucionais foram removidos automaticamente.
+            </div>
+
+            {% if domains %}
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Domínio</th>
+                            <th>IP(s) Resolvido(s)</th>
+                            <th>Status DNS</th>
+                            <th>Documento de Origem</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in domains %}
+                        <tr>
+                            <td class="domain">{{ item.domain }}</td>
+                            <td>
+                                {% if 'Error' in item.ip or 'NXDOMAIN' in item.ip or 'timeout' in item.ip|lower or 'No ' in item.ip %}
+                                <span class="ip ip-error">{{ item.ip }}</span>
+                                {% elif ',' in item.ip %}
+                                <span class="ip ip-multiple">{{ item.ip }}</span>
+                                {% else %}
+                                <span class="ip ip-success">{{ item.ip }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if 'Error' in item.ip or 'NXDOMAIN' in item.ip or 'timeout' in item.ip|lower or 'No ' in item.ip %}
+                                <span class="status-badge status-unresolved">Não Resolvido</span>
+                                {% else %}
+                                <span class="status-badge status-resolved">Resolvido</span>
+                                {% endif %}
+                            </td>
+                            <td class="source">{{ item.source }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <h3>Nenhum domínio encontrado</h3>
+                <p>Nenhum domínio foi detectado nos documentos enviados.</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Output Tabs -->
+        {% if domains %}
+        <div class="tabs-section">
+            <h2>📤 Formatos de Saída</h2>
+            <div class="tabs-header">
+                <button class="tab-btn active" onclick="switchTab('blocking-list')">Lista de Bloqueio</button>
+                <button class="tab-btn" onclick="switchTab('mikrotik')">Comandos MikroTik</button>
+                <button class="tab-btn" onclick="switchTab('linux-dns')">Linux DNS</button>
+                <button class="tab-btn" onclick="switchTab('csv')">Lista CSV</button>
+            </div>
+
+            <!-- Tab: Blocking List -->
+            <div id="tab-blocking-list" class="tab-content active">
+                <div class="tab-panel">
+                    <p style="margin-bottom: 15px; color: #666; font-size: 0.9rem;">
+                        Lista simples de domínios para aplicação em sistemas de bloqueio.
+                    </p>
+                    <div class="simple-list" id="blocking-list-content">
+                        {% for item in domains %}
+                        <div>{{ item.domain }}</div>
+                        {% endfor %}
+                    </div>
+                    <div class="btn-group">
+                        <form action="/download-blocking-list" method="post" style="display: inline;">
+                            <input type="hidden" name="domains" value="{{ domains | map(attribute='domain') | join(',') }}">
+                            <button type="submit" class="btn btn-primary">⬇ Baixar Lista</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: MikroTik Commands -->
+            <div id="tab-mikrotik" class="tab-content">
+                <div class="tab-panel">
+                    <p style="margin-bottom: 15px; color: #666; font-size: 0.9rem;">
+                        Comandos para configuração de DNS estático no MikroTik RouterOS.
+                    </p>
+                    <div class="code-block" id="mikrotik-content">
+{% for item in domains %}/ip dns static add name={{ item.domain }} address=0.0.0.0 comment="Bloqueio regulatório"
+{% endfor %}
+                    </div>
+                    <div class="btn-group">
+                        <button class="btn btn-success" onclick="copyMikrotikCommands()">📋 Copiar Comandos</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: CSV List -->
+            <div id="tab-csv" class="tab-content">
+                <div class="tab-panel">
+                    <p style="margin-bottom: 15px; color: #666; font-size: 0.9rem;">
+                        Lista formatada em CSV com domínio e IP resolvido.
+                    </p>
+                    <div class="csv-block" id="csv-content">
+dominio,ip
+{% for item in domains %}{{ item.domain }},{{ item.ip if 'Error' not in item.ip and 'NXDOMAIN' not in item.ip and 'timeout' not in item.ip|lower and 'No ' not in item.ip else '' }}
+{% endfor %}
+                    </div>
+                    <div class="btn-group">
+                        <button class="btn btn-primary" onclick="downloadCSV()">⬇ Baixar CSV</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Linux DNS -->
+            <div id="tab-linux-dns" class="tab-content">
+                <div class="tab-panel">
+                    <h3 style="color: #1e3a5f; margin-bottom: 10px; font-size: 1.1rem;">⚙️ Configuração Linux DNS</h3>
+                    <p style="margin-bottom: 20px; color: #666; font-size: 0.9rem;">
+                        Script de referência para bloqueio de domínios em servidores DNS Linux.
+                    </p>
+
+                    <!-- BIND Block -->
+                    <div style="margin-bottom: 25px;">
+                        <h4 style="color: #2d5a87; margin-bottom: 10px; font-size: 0.95rem;">📋 Formato BIND (named.conf)</h4>
+                        <div class="code-block" id="bind-content"># Script gerado automaticamente
+# Sistema de Compliance de Bloqueio
+# Data: {{ analysis_date }}
+# Total de domínios: {{ total_found }}
+
+# bloqueio regulatório gerado automaticamente
+{% for item in domains %}{{ item.domain }}. IN A 0.0.0.0
+{% endfor %}</div>
+                        <div class="btn-group">
+                            <button class="btn btn-success" onclick="copyBindCommands()">📋 Copiar Comandos</button>
+                        </div>
+                    </div>
+
+                    <!-- dnsmasq Block -->
+                    <div>
+                        <h4 style="color: #2d5a87; margin-bottom: 10px; font-size: 0.95rem;">🐟 Formato dnsmasq / AdGuard</h4>
+                        <div class="code-block" id="dnsmasq-content"># Script gerado automaticamente
+# Sistema de Compliance de Bloqueio
+# Data: {{ analysis_date }}
+# Total de domínios: {{ total_found }}
+
+# configuração dnsmasq
+{% for item in domains %}address=/{{ item.domain }}/0.0.0.0
+{% endfor %}</div>
+                        <div class="btn-group">
+                            <button class="btn btn-success" onclick="copyDnsmasqCommands()">📋 Copiar Comandos</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Conclusion Block -->
+        {% if domains %}
+        <div class="conclusion-block">
+            <h2>✅ Resultado da Análise</h2>
+            <p>
+                Foram identificados <span class="highlight-number">{{ total_found }} domínios válidos</span> 
+                para bloqueio após análise dos documentos enviados.
+            </p>
+            <p>
+                Uma lista técnica foi gerada para aplicação na infraestrutura do provedor.
+                Utilize os formatos de saída acima para implementar o bloqueio em seu equipamento.
+            </p>
+        </div>
+        {% endif %}
+
+        <!-- Back Link -->
+        <div style="text-align: center;">
+            <a href="/" class="back-link">← Processar outros documentos</a>
+        </div>
+    </div>
+
+    <script>
+        // Tab switching
+        function switchTab(tabName) {
+            // Hide all tab contents
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            // Remove active class from all buttons
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            // Show selected tab
+            document.getElementById('tab-' + tabName).classList.add('active');
+            // Add active class to clicked button
+            event.target.classList.add('active');
+        }
+
+        // Copy MikroTik commands
+        function copyMikrotikCommands() {
+            const content = document.getElementById('mikrotik-content').innerText.trim();
+            navigator.clipboard.writeText(content).then(() => {
+                const btn = event.target;
+                const originalText = btn.innerText;
+                btn.innerText = '✅ Copiado!';
+                setTimeout(() => {
+                    btn.innerText = originalText;
+                }, 2000);
+            }).catch(err => {
+                alert('Erro ao copiar: ' + err);
+            });
+        }
+
+        // Download CSV
+        function downloadCSV() {
+            const content = document.getElementById('csv-content').innerText.trim();
+            const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', 'dominios_bloqueio.csv');
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // Copy BIND commands
+        function copyBindCommands() {
+            const content = document.getElementById('bind-content').innerText.trim();
+            navigator.clipboard.writeText(content).then(() => {
+                const btn = event.target;
+                const originalText = btn.innerText;
+                btn.innerText = '✅ Copiado!';
+                setTimeout(() => {
+                    btn.innerText = originalText;
+                }, 2000);
+            }).catch(err => {
+                alert('Erro ao copiar: ' + err);
+            });
+        }
+
+        // Copy dnsmasq commands
+        function copyDnsmasqCommands() {
+            const content = document.getElementById('dnsmasq-content').innerText.trim();
+            navigator.clipboard.writeText(content).then(() => {
+                const btn = event.target;
+                const originalText = btn.innerText;
+                btn.innerText = '✅ Copiado!';
+                setTimeout(() => {
+                    btn.innerText = originalText;
+                }, 2000);
+            }).catch(err => {
+                alert('Erro ao copiar: ' + err);
+            });
+        }
+    </script>
+</body>
+</html>
